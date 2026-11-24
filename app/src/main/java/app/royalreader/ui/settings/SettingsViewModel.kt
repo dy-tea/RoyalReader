@@ -14,6 +14,7 @@ import javax.inject.Inject
 data class SettingsUiState(
     val reducedAnimations: Boolean = false,
     val autoBrightness: Boolean = false,
+    val ambientDarkMode: Boolean = false,
 )
 
 @HiltViewModel
@@ -21,7 +22,13 @@ class SettingsViewModel @Inject constructor(
     private val settingsStore: SettingsStore,
 ) : ViewModel() {
     val uiState: StateFlow<SettingsUiState> = settingsStore.settings
-        .map { SettingsUiState(reducedAnimations = it.reducedAnimations, autoBrightness = it.autoBrightness) }
+        .map {
+            SettingsUiState(
+                reducedAnimations = it.reducedAnimations,
+                autoBrightness = it.autoBrightness,
+                ambientDarkMode = it.ambientDarkMode,
+            )
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -34,5 +41,9 @@ class SettingsViewModel @Inject constructor(
 
     fun setAutoBrightness(enabled: Boolean) {
         viewModelScope.launch { settingsStore.setAutoBrightness(enabled) }
+    }
+
+    fun setAmbientDarkMode(enabled: Boolean) {
+        viewModelScope.launch { settingsStore.setAmbientDarkMode(enabled) }
     }
 }

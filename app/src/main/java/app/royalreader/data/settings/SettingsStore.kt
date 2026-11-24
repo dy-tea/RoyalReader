@@ -18,6 +18,7 @@ import javax.inject.Singleton
 data class AppSettings(
     val reducedAnimations: Boolean = false,
     val autoBrightness: Boolean = false,
+    val ambientDarkMode: Boolean = false,
 )
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore("app_settings")
@@ -31,12 +32,14 @@ class SettingsStore @Inject constructor(
     private object Keys {
         val REDUCED_ANIMATIONS = booleanPreferencesKey("reduced_animations")
         val AUTO_BRIGHTNESS = booleanPreferencesKey("auto_brightness")
+        val AMBIENT_DARK_MODE = booleanPreferencesKey("ambient_dark_mode")
     }
 
     val settings: Flow<AppSettings> = store.data.map { prefs ->
         AppSettings(
             reducedAnimations = prefs[Keys.REDUCED_ANIMATIONS] ?: false,
             autoBrightness = prefs[Keys.AUTO_BRIGHTNESS] ?: false,
+            ambientDarkMode = prefs[Keys.AMBIENT_DARK_MODE] ?: false,
         )
     }
 
@@ -46,5 +49,9 @@ class SettingsStore @Inject constructor(
 
     suspend fun setAutoBrightness(enabled: Boolean) {
         store.edit { it[Keys.AUTO_BRIGHTNESS] = enabled }
+    }
+
+    suspend fun setAmbientDarkMode(enabled: Boolean) {
+        store.edit { it[Keys.AMBIENT_DARK_MODE] = enabled }
     }
 }

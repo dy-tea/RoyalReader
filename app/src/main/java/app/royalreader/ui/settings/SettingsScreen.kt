@@ -62,6 +62,13 @@ fun SettingsScreen(
                 onCheckedChange = viewmodel::setAutoBrightness,
             )
             HorizontalDivider()
+            SettingsToggle(
+                title = "Dark mode by ambient light",
+                subtitle = "Use the light sensor to switch between light and dark themes",
+                checked = state.ambientDarkMode,
+                onCheckedChange = viewmodel::setAmbientDarkMode,
+            )
+            HorizontalDivider()
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "About",
