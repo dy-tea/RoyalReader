@@ -29,6 +29,7 @@ data class ReaderUiState(
     val paragraphs: List<String> = emptyList(),
     val settings: ReaderSettings = ReaderSettings(novelID = 0L),
     val restoredAnchor: Int = 0,
+    val controlsVisible: Boolean = true,
 )
 
 @HiltViewModel
@@ -39,8 +40,11 @@ class ReaderViewModel @Inject constructor(
 
     private val novelID: Long = savedStateHandle.get<Long>("novelID") ?: 0L
     private val chapterID: Long = savedStateHandle.get<Long>("chapterID") ?: 0L
+    private val initialControlsVisible: Boolean = savedStateHandle.get<Boolean>("showControls") ?: true
 
-    private val _uiState = MutableStateFlow(ReaderUiState(novelID = novelID))
+    private val _uiState = MutableStateFlow(
+        ReaderUiState(novelID = novelID, controlsVisible = initialControlsVisible),
+    )
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
     /**
@@ -99,6 +103,14 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun retry() = load()
+
+    /**
+     * Show or hide the reader controls. The value is passed along when
+     * navigating to another chapter.
+     **/
+    fun toggleControls() {
+        _uiState.update { it.copy(controlsVisible = !it.controlsVisible) }
+    }
 
     /**
      * Persist a paragraph anchor when the user pauses or leaves the reader.

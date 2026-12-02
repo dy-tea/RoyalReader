@@ -154,12 +154,18 @@ fun RoyalReaderApp() {
                     arguments = listOf(
                         navArgument("novelID") { type = NavType.LongType },
                         navArgument("chapterID") { type = NavType.LongType },
+                        navArgument("showControls") {
+                            type = NavType.BoolType
+                            defaultValue = true
+                        },
                     )
                 ) {
                     ReaderScreen(
                         onBackClick = { navController.popBackStack() },
-                        onOpenChapter = { novelID, chapterID ->
-                            navController.navigate(Routes.reader(novelID, chapterID)) {
+                        onOpenChapter = { novelID, chapterID, showControls ->
+                            navController.navigate(
+                                Routes.reader(novelID, chapterID, showControls),
+                            ) {
                                 popUpTo(Routes.READER) { inclusive = true }
                             }
                         },

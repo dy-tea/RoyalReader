@@ -44,9 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,7 +75,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 @Composable
 fun ReaderScreen(
     onBackClick: () -> Unit,
-    onOpenChapter: (novelID: Long, chapterID: Long) -> Unit,
+    onOpenChapter: (novelID: Long, chapterID: Long, showControls: Boolean) -> Unit,
     viewmodel: ReaderViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(
         checkNotNull<androidx.lifecycle.ViewModelStoreOwner>(LocalViewModelStoreOwner.current) {
                 "No ViewModelStoreOwner was provided via LocalViewModelStoreOwner"
@@ -106,14 +104,14 @@ private fun ReaderLayout(
     state: ReaderUiState,
     viewmodel: ReaderViewModel,
     onBackClick: () -> Unit,
-    onOpenChapter: (novelID: Long, chapterID: Long) -> Unit,
+    onOpenChapter: (novelID: Long, chapterID: Long, showControls: Boolean) -> Unit,
 ) {
     val palette = ReaderPalettes.byID(state.settings.paletteID)
     val reducedAnimations = LocalReducedAnimations.current
     val dimAlpha = rememberSystemDimAlpha(enabled = LocalAutoBrightness.current)
-    // Controls are toggled by tapping the reading surface.
-    var controlsVisible by rememberSaveable { mutableStateOf(true) }
-    val toggleControls = { controlsVisible = !controlsVisible }
+    // Controls are toggled by tapping the reading surface
+    val controlsVisible = state.controlsVisible
+    val toggleControls = viewmodel::toggleControls
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -240,7 +238,7 @@ private fun ChapterParagraphs(
     state: ReaderUiState,
     palette: ReaderPalette,
     viewmodel: ReaderViewModel,
-    onOpenChapter: (novelID: Long, chapterID: Long) -> Unit,
+    onOpenChapter: (novelID: Long, chapterID: Long, showControls: Boolean) -> Unit,
     onToggleControls: () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -328,12 +326,20 @@ private fun ChapterParagraphs(
                 Spacer(modifier = Modifier.size(8.dp))
                 Row {
                     state.previousChapter?.let {
-                        TextButton(onClick = { onOpenChapter(state.novelID, it.id) }) {
+                        TextButton(
+                            onClick = {
+                                onOpenChapter(state.novelID, it.id, state.controlsVisible)
+                            },
+                        ) {
                             Text("Previous", color = palette.text)
                         }
                     }
                     state.nextChapter?.let {
-                        TextButton(onClick = { onOpenChapter(state.novelID, it.id) }) {
+                        TextButton(
+                            onClick = {
+                                onOpenChapter(state.novelID, it.id, state.controlsVisible)
+                            },
+                        ) {
                             Text("Next", color = palette.text)
                         }
                     }
@@ -349,7 +355,7 @@ private fun ReaderControls(
     palette: ReaderPalette,
     viewmodel: ReaderViewModel,
     onBackClick: () -> Unit,
-    onOpenChapter: (novelID: Long, chapterID: Long) -> Unit,
+    onOpenChapter: (novelID: Long, chapterID: Long, showControls: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -380,7 +386,11 @@ private fun ReaderControls(
                 Text("↕ +", color = palette.text)
             }
             state.nextChapter?.let {
-                TextButton(onClick = { onOpenChapter(state.novelID, it.id) }) {
+                TextButton(
+                    onClick = {
+                        onOpenChapter(state.novelID, it.id, state.controlsVisible)
+                    },
+                ) {
                     Text("Next chapter", color = palette.text)
                 }
             }
