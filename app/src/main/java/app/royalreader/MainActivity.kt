@@ -21,7 +21,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settingsViewModel: SettingsViewModel = hiltViewModel()
             val settings by settingsViewModel.uiState.collectAsState()
-            val darkTheme = rememberAmbientDarkTheme(enabled = settings.ambientDarkMode)
+            val darkTheme = rememberAmbientDarkTheme(
+                enabled = settings.ambientDarkMode,
+                darkThresholdLux = settings.ambientDarkThresholdLux,
+                lightThresholdLux = settings.ambientLightThresholdLux,
+            )
             RoyalReaderTheme(darkTheme = darkTheme) {
                 RoyalReaderApp()
             }

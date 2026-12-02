@@ -21,16 +21,49 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  * Decides the app theme from the ambient light sensor (lux).
  **/
 object AmbientLightTheme {
-    const val DARK_THRESHOLD_LUX = 25f
-    const val LIGHT_THRESHOLD_LUX = 60f
+    /**
+     * Defaults lux values for theme change thresholds.
+     **/
+    const val DEFAULT_DARK_THRESHOLD_LUX = 25f
+    const val DEFAULT_LIGHT_THRESHOLD_LUX = 60f
+
+    const val MIN_THRESHOLD_LUX = 0f
+    const val MAX_THRESHOLD_LUX = 300f
+    const val MIN_HYSTERESIS_LUX = 5f
+    const val THRESHOLD_STEP_LUX = 5f
+
+    data class Thresholds(val darkLux: Float, val lightLux: Float)
 
     /**
-     * Keep readings inside the band from repeadely switching the theme.
+     * Clamp a pair of thresholds into the supported range, keeping at least
+     * [MIN_HYSTERESIS_LUX] between them.
      **/
-    fun isDark(lux: Float, currentlyDark: Boolean): Boolean = when {
+    fun normalizeThresholds(darkLux: Float, lightLux: Float): Thresholds {
+        val light = lightLux.coerceIn(
+            MIN_THRESHOLD_LUX + MIN_HYSTERESIS_LUX,
+            MAX_THRESHOLD_LUX,
+        )
+        val dark = darkLux.coerceIn(
+            MIN_THRESHOLD_LUX,
+            light - MIN_HYSTERESIS_LUX,
+        )
+        return Thresholds(dark, light)
+    }
+
+    /**
+     * [darkThresholdLux] is the lux level at or below which the dark theme is
+     * applied, and [lightThresholdLux] the level at or above which the light
+     * theme is restored.
+     **/
+    fun isDark(
+        lux: Float,
+        currentlyDark: Boolean,
+        darkThresholdLux: Float = DEFAULT_DARK_THRESHOLD_LUX,
+        lightThresholdLux: Float = DEFAULT_LIGHT_THRESHOLD_LUX,
+    ): Boolean = when {
         lux.isNaN() -> currentlyDark
-        lux <= DARK_THRESHOLD_LUX -> true
-        lux >= LIGHT_THRESHOLD_LUX -> false
+        lux <= darkThresholdLux -> true
+        lux >= lightThresholdLux -> false
         else -> currentlyDark
     }
 }
@@ -41,10 +74,17 @@ object AmbientLightTheme {
  * light sensor.
  **/
 @Composable
-fun rememberAmbientDarkTheme(enabled: Boolean): Boolean {
+fun rememberAmbientDarkTheme(
+    enabled: Boolean,
+    darkThresholdLux: Float = AmbientLightTheme.DEFAULT_DARK_THRESHOLD_LUX,
+    lightThresholdLux: Float = AmbientLightTheme.DEFAULT_LIGHT_THRESHOLD_LUX,
+): Boolean {
     val systemDark = isSystemInDarkTheme()
     if (!enabled) return systemDark
 
+    val thresholds = remember(darkThresholdLux, lightThresholdLux) {
+        AmbientLightTheme.normalizeThresholds(darkThresholdLux, lightThresholdLux)
+    }
     val context = LocalContext.current
     val sensorManager = remember(context) {
         context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -57,10 +97,15 @@ fun rememberAmbientDarkTheme(enabled: Boolean): Boolean {
     var dark by remember(sensorManager) { mutableStateOf(systemDark) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    DisposableEffect(sensorManager, lightSensor, lifecycleOwner) {
+    DisposableEffect(sensorManager, lightSensor, lifecycleOwner, thresholds) {
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                dark = AmbientLightTheme.isDark(event.values.firstOrNull() ?: Float.NaN, dark)
+                dark = AmbientLightTheme.isDark(
+                    event.values.firstOrNull() ?: Float.NaN,
+                    dark,
+                    thresholds.darkLux,
+                    thresholds.lightLux,
+                )
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit

@@ -2,6 +2,7 @@ package app.royalreader.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.royalreader.core.AmbientLightTheme
 import app.royalreader.data.settings.SettingsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,6 +16,8 @@ data class SettingsUiState(
     val reducedAnimations: Boolean = false,
     val autoBrightness: Boolean = false,
     val ambientDarkMode: Boolean = false,
+    val ambientDarkThresholdLux: Float = AmbientLightTheme.DEFAULT_DARK_THRESHOLD_LUX,
+    val ambientLightThresholdLux: Float = AmbientLightTheme.DEFAULT_LIGHT_THRESHOLD_LUX,
 )
 
 @HiltViewModel
@@ -27,6 +30,8 @@ class SettingsViewModel @Inject constructor(
                 reducedAnimations = it.reducedAnimations,
                 autoBrightness = it.autoBrightness,
                 ambientDarkMode = it.ambientDarkMode,
+                ambientDarkThresholdLux = it.ambientDarkThresholdLux,
+                ambientLightThresholdLux = it.ambientLightThresholdLux,
             )
         }
         .stateIn(
@@ -45,5 +50,11 @@ class SettingsViewModel @Inject constructor(
 
     fun setAmbientDarkMode(enabled: Boolean) {
         viewModelScope.launch { settingsStore.setAmbientDarkMode(enabled) }
+    }
+
+    fun setAmbientThresholds(darkThresholdLux: Float, lightThresholdLux: Float) {
+        viewModelScope.launch {
+            settingsStore.setAmbientThresholds(darkThresholdLux, lightThresholdLux)
+        }
     }
 }
